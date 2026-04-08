@@ -116,6 +116,7 @@ const CompanyTable = ({ companies, loading, sort, onSort }: Props) => {
                     navigate({
                       to: '/companies/$companyId',
                       params: { companyId: String(company.id) },
+                      search: { tab: undefined },
                     })
                   }
                   className={cn(

@@ -1,12 +1,15 @@
 import { useAtom } from 'jotai'
 import { Link, useMatchRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { Building2, PanelLeftClose, PanelLeft } from 'lucide-react'
+import { BarChart3, Building2, PanelLeftClose, PanelLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { sidebarOpenAtom } from '@/atoms/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
 
-const NAV_ITEMS = [{ to: '/companies', icon: Building2, labelKey: 'company-list' }] as const
+const NAV_ITEMS = [
+  { to: '/statistics', icon: BarChart3, labelKey: 'statistics-dashboard' },
+  { to: '/companies', icon: Building2, labelKey: 'company-list' },
+] as const
 
 const Sidebar = () => {
   const { t } = useTranslation()

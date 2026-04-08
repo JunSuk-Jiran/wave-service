@@ -18,7 +18,7 @@ function RootComponent() {
     <>
       <Outlet />
       <Suspense>
-        <TanStackRouterDevtools position="bottom-right" />
+        <TanStackRouterDevtools position="bottom-left" />
       </Suspense>
     </>
   )

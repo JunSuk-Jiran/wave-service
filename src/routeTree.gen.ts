@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedStatisticsRouteImport } from './routes/_authenticated/statistics'
 import { Route as AuthenticatedCompaniesRouteImport } from './routes/_authenticated/companies'
+import { Route as AuthenticatedStatisticsIndexRouteImport } from './routes/_authenticated/statistics/index'
 import { Route as AuthenticatedCompaniesIndexRouteImport } from './routes/_authenticated/companies/index'
 import { Route as AuthenticatedCompaniesCompanyIdRouteImport } from './routes/_authenticated/companies/$companyId'
 
@@ -24,11 +26,22 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedStatisticsRoute = AuthenticatedStatisticsRouteImport.update({
+  id: '/statistics',
+  path: '/statistics',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedCompaniesRoute = AuthenticatedCompaniesRouteImport.update({
   id: '/companies',
   path: '/companies',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedStatisticsIndexRoute =
+  AuthenticatedStatisticsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedStatisticsRoute,
+  } as any)
 const AuthenticatedCompaniesIndexRoute =
   AuthenticatedCompaniesIndexRouteImport.update({
     id: '/',
@@ -45,34 +58,47 @@ const AuthenticatedCompaniesCompanyIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/companies': typeof AuthenticatedCompaniesRouteWithChildren
+  '/statistics': typeof AuthenticatedStatisticsRouteWithChildren
   '/companies/$companyId': typeof AuthenticatedCompaniesCompanyIdRoute
   '/companies/': typeof AuthenticatedCompaniesIndexRoute
+  '/statistics/': typeof AuthenticatedStatisticsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/companies/$companyId': typeof AuthenticatedCompaniesCompanyIdRoute
   '/companies': typeof AuthenticatedCompaniesIndexRoute
+  '/statistics': typeof AuthenticatedStatisticsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_authenticated/companies': typeof AuthenticatedCompaniesRouteWithChildren
+  '/_authenticated/statistics': typeof AuthenticatedStatisticsRouteWithChildren
   '/_authenticated/companies/$companyId': typeof AuthenticatedCompaniesCompanyIdRoute
   '/_authenticated/companies/': typeof AuthenticatedCompaniesIndexRoute
+  '/_authenticated/statistics/': typeof AuthenticatedStatisticsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/companies' | '/companies/$companyId' | '/companies/'
+  fullPaths:
+    | '/'
+    | '/companies'
+    | '/statistics'
+    | '/companies/$companyId'
+    | '/companies/'
+    | '/statistics/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/companies/$companyId' | '/companies'
+  to: '/' | '/companies/$companyId' | '/companies' | '/statistics'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/_authenticated/companies'
+    | '/_authenticated/statistics'
     | '/_authenticated/companies/$companyId'
     | '/_authenticated/companies/'
+    | '/_authenticated/statistics/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -96,12 +122,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/statistics': {
+      id: '/_authenticated/statistics'
+      path: '/statistics'
+      fullPath: '/statistics'
+      preLoaderRoute: typeof AuthenticatedStatisticsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/companies': {
       id: '/_authenticated/companies'
       path: '/companies'
       fullPath: '/companies'
       preLoaderRoute: typeof AuthenticatedCompaniesRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/statistics/': {
+      id: '/_authenticated/statistics/'
+      path: '/'
+      fullPath: '/statistics/'
+      preLoaderRoute: typeof AuthenticatedStatisticsIndexRouteImport
+      parentRoute: typeof AuthenticatedStatisticsRoute
     }
     '/_authenticated/companies/': {
       id: '/_authenticated/companies/'
@@ -136,12 +176,28 @@ const AuthenticatedCompaniesRouteWithChildren =
     AuthenticatedCompaniesRouteChildren,
   )
 
+interface AuthenticatedStatisticsRouteChildren {
+  AuthenticatedStatisticsIndexRoute: typeof AuthenticatedStatisticsIndexRoute
+}
+
+const AuthenticatedStatisticsRouteChildren: AuthenticatedStatisticsRouteChildren =
+  {
+    AuthenticatedStatisticsIndexRoute: AuthenticatedStatisticsIndexRoute,
+  }
+
+const AuthenticatedStatisticsRouteWithChildren =
+  AuthenticatedStatisticsRoute._addFileChildren(
+    AuthenticatedStatisticsRouteChildren,
+  )
+
 interface AuthenticatedRouteChildren {
   AuthenticatedCompaniesRoute: typeof AuthenticatedCompaniesRouteWithChildren
+  AuthenticatedStatisticsRoute: typeof AuthenticatedStatisticsRouteWithChildren
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCompaniesRoute: AuthenticatedCompaniesRouteWithChildren,
+  AuthenticatedStatisticsRoute: AuthenticatedStatisticsRouteWithChildren,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

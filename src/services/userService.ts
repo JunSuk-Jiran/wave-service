@@ -14,7 +14,7 @@ export async function searchCompanyUsers(
   signal?: AbortSignal,
 ): Promise<SearchResult> {
   const { data } = await apiClient.get<LaravelPaginatedResponse<User>>(
-    `/api/root/search/companies/${companyId}/users`,
+    `/api/service/companies/${companyId}/users`,
     { params, signal },
   )
   return {

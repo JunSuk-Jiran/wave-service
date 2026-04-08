@@ -1,16 +1,9 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { format } from 'date-fns'
 import { Monitor, Smartphone, Laptop, Globe, ScreenShare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { searchCompanyAgents } from '@/services/agentService'
 import useServerList from '@/hooks/useServerList'
 import CompanySearchBar from './CompanySearchBar'
@@ -35,16 +28,6 @@ const TYPE_CONFIG: Record<AgentType, { icon: typeof Monitor; label: string; colo
   cp_macos: { icon: ScreenShare, label: 'CP macOS', color: 'text-pink-600 bg-pink-50' },
 }
 
-const AGENT_TYPE_OPTIONS: AgentType[] = [
-  'aos',
-  'ios',
-  'windows',
-  'macos',
-  'browser',
-  'cp_windows',
-  'cp_macos',
-]
-
 const CompanyAgentsTab = ({ companyId }: Props) => {
   const { t } = useTranslation()
 
@@ -53,9 +36,6 @@ const CompanyAgentsTab = ({ companyId }: Props) => {
       searchCompanyAgents(companyId, params, signal),
     [companyId],
   )
-
-  const [typeFilter, setTypeFilter] = useState('')
-  const filters = useMemo(() => ({ type: typeFilter }), [typeFilter])
 
   const {
     data,
@@ -70,11 +50,7 @@ const CompanyAgentsTab = ({ companyId }: Props) => {
     setSearch,
     setPerPage,
     toggleSort,
-  } = useServerList<Agent>({ fetchFn, filters })
-
-  const setType = useCallback((value: string) => {
-    setTypeFilter(value === 'all' ? '' : value)
-  }, [])
+  } = useServerList<Agent>({ fetchFn })
 
   if (loading && data.length === 0) {
     return (
@@ -107,36 +83,12 @@ const CompanyAgentsTab = ({ companyId }: Props) => {
 
   return (
     <div className="mt-3 space-y-3">
-      {/* Search + Filter */}
-      <div className="flex flex-wrap items-center gap-3">
-        <CompanySearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder={t('agent-search-placeholder')}
-        />
-        <Select value={typeFilter || 'all'} onValueChange={setType}>
-          <SelectTrigger className="h-9 w-[160px] text-sm">
-            <SelectValue placeholder={t('filter-agent-type')} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all" className="text-sm">
-              {t('filter-all')}
-            </SelectItem>
-            {AGENT_TYPE_OPTIONS.map((type) => {
-              const cfg = TYPE_CONFIG[type]
-              const Icon = cfg.icon
-              return (
-                <SelectItem key={type} value={type} className="text-sm">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Icon className="h-3 w-3" />
-                    {cfg.label}
-                  </span>
-                </SelectItem>
-              )
-            })}
-          </SelectContent>
-        </Select>
-      </div>
+      {/* Search */}
+      <CompanySearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder={t('agent-search-placeholder')}
+      />
 
       {/* Table */}
       {data.length === 0 ? (

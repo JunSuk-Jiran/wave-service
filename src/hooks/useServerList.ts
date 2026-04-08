@@ -12,6 +12,7 @@ interface FetchResult<T> {
 interface UseServerListOptions<T> {
   fetchFn: (params: Record<string, unknown>, signal?: AbortSignal) => Promise<FetchResult<T>>
   defaultPerPage?: number
+  defaultSearchField?: string
   filters?: Record<string, string>
 }
 
@@ -20,6 +21,7 @@ const EMPTY_FILTERS: Record<string, string> = {}
 const useServerList = <T>({
   fetchFn,
   defaultPerPage = 10,
+  defaultSearchField = '',
   filters = EMPTY_FILTERS,
 }: UseServerListOptions<T>) => {
   const [data, setData] = useState<T[]>([])
@@ -29,6 +31,7 @@ const useServerList = <T>({
   const [page, setPage] = useState(1)
   const [perPage, setPerPageState] = useState(defaultPerPage)
   const [search, setSearchInput] = useState('')
+  const [searchField, setSearchField] = useState(defaultSearchField)
   const [sort, setSort] = useState<SortState | null>(null)
   const [fetchTrigger, setFetchTrigger] = useState(0)
 
@@ -45,6 +48,9 @@ const useServerList = <T>({
 
       if (debouncedSearch.length >= 2) {
         params.search = debouncedSearch
+        if (searchField) {
+          params.search_field = searchField
+        }
       }
 
       if (sort) {
@@ -61,7 +67,7 @@ const useServerList = <T>({
 
       return params
     },
-    [perPage, debouncedSearch, sort],
+    [perPage, debouncedSearch, searchField, sort, filters],
   )
 
   useEffect(() => {
@@ -69,7 +75,6 @@ const useServerList = <T>({
     let cancelled = false
 
     const load = async () => {
-      setLoading(true)
       try {
         const params = buildParams(page)
         const result = await fetchFn(params, controller.signal)
@@ -98,21 +103,22 @@ const useServerList = <T>({
   }, [page, buildParams, fetchFn, fetchTrigger])
 
   // search/sort/filter/perPage 변경 시 page=1로 리셋
-  const prevDepsRef = useRef({ debouncedSearch, sort, perPage, filters })
+  const prevDepsRef = useRef({ debouncedSearch, searchField, sort, perPage, filters })
   useEffect(() => {
     const prev = prevDepsRef.current
     const filtersChanged = JSON.stringify(filters) !== JSON.stringify(prev.filters)
 
     if (
       prev.debouncedSearch !== debouncedSearch ||
+      prev.searchField !== searchField ||
       prev.sort !== sort ||
       prev.perPage !== perPage ||
       filtersChanged
     ) {
       setPage(1)
     }
-    prevDepsRef.current = { debouncedSearch, sort, perPage, filters }
-  }, [debouncedSearch, sort, perPage, filters])
+    prevDepsRef.current = { debouncedSearch, searchField, sort, perPage, filters }
+  }, [debouncedSearch, searchField, sort, perPage, filters])
 
   const toggleSort = useCallback((column: string) => {
     setSort((prev) => {
@@ -143,10 +149,12 @@ const useServerList = <T>({
     page,
     perPage,
     search,
+    searchField,
     sort,
     // action
     setPage,
     setSearch: setSearchInput,
+    setSearchField,
     setSort,
     setPerPage,
     toggleSort,

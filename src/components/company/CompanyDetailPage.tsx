@@ -1,74 +1,82 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useParams, Link } from '@tanstack/react-router'
+import { useParams, useSearch, useNavigate, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { useAtomValue } from 'jotai'
-import { format } from 'date-fns'
-import { Building2, ChevronRight, Users, Monitor, ShieldCheck, Layers, Loader2 } from 'lucide-react'
+import { useAtom, useAtomValue } from 'jotai'
+import { Building2, ChevronRight, Users, Monitor, ShieldCheck, Layers } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { companiesAtom } from '@/atoms/company'
-import { searchCompanies } from '@/services/companyService'
+import { Skeleton } from '@/components/ui/skeleton'
+import { companiesAtom, selectedCompanyAtom } from '@/atoms/company'
+import { getCompany } from '@/services/companyService'
 import CompanyUsersTab from './CompanyUsersTab'
 import CompanyAgentsTab from './CompanyAgentsTab'
+import CompanyStatsTab from './CompanyStatsTab'
 import type { Company } from '@/types/company'
 
 const CompanyDetailPage = () => {
-  const { companyId } = useParams({ from: '/_authenticated/companies/$companyId' })
+  const { companyId } = useParams({
+    from: '/_authenticated/companies/$companyId',
+  })
+  const { tab } = useSearch({ from: '/_authenticated/companies/$companyId' }) as { tab?: string }
+  const navigate = useNavigate()
   const { t } = useTranslation()
+  const numericId = Number(companyId)
+
+  const setTab = (value: string) => {
+    navigate({
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        tab: value === 'users' ? undefined : value,
+      }),
+      replace: true,
+    } as Parameters<typeof navigate>[0])
+  }
 
   const companies = useAtomValue(companiesAtom)
+  const [selectedCompany, setSelectedCompany] = useAtom(selectedCompanyAtom)
+
+  /* 리스트 캐시에서 기본 정보 찾기 */
   const cachedCompany = useMemo(
-    () => companies.find((c) => c.id === Number(companyId)) ?? null,
-    [companies, companyId],
+    () => companies.find((c) => c.id === numericId) ?? null,
+    [companies, numericId],
   )
 
-  const needsFetch = !cachedCompany
-  const [fetchState, setFetchState] = useState<{
-    company: Company | null
-    loading: boolean
-    error: boolean
-  }>({ company: null, loading: needsFetch, error: false })
+  /* 상세 API 호출 상태 */
+  const [error, setError] = useState(false)
 
   useEffect(() => {
-    if (!needsFetch) return
-
     const controller = new AbortController()
 
-    searchCompanies({ search: companyId, per_page: 1 }, controller.signal)
-      .then((result) => {
+    setError(false)
+
+    getCompany(numericId, controller.signal)
+      .then((detail) => {
         if (controller.signal.aborted) return
-        const found = result.data.find((c) => c.id === Number(companyId)) ?? null
-        setFetchState({ company: found, loading: false, error: !found })
+        setSelectedCompany(detail)
       })
-      .catch((error) => {
-        if (error instanceof DOMException && error.name === 'AbortError') return
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
         if (!controller.signal.aborted) {
-          setFetchState({ company: null, loading: false, error: true })
+          setError(true)
         }
       })
 
     return () => {
       controller.abort()
     }
-  }, [needsFetch, companyId])
+  }, [numericId, setSelectedCompany])
 
-  const company = cachedCompany ?? fetchState.company
+  /* 이전 선택과 다른 회사면 캐시 무시 */
+  const detail = selectedCompany?.id === numericId ? selectedCompany : null
+  const base: Company | null = detail ?? cachedCompany
+  const hasBase = !!base
+  const hasDetail = !!detail
 
-  if (fetchState.loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <Loader2 className="mb-3 h-8 w-8 animate-spin text-primary-400" />
-        <p className="text-sm text-slate-500">{t('loading')}</p>
-      </div>
-    )
-  }
-
-  if (!company) {
+  /* 에러 + 기본 정보도 없으면 not found */
+  if (error && !hasBase) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <Building2 className="mb-3 h-10 w-10 text-slate-300" />
-        <p className="text-sm text-slate-500">
-          {fetchState.error ? t('company-not-found') : t('loading')}
-        </p>
+        <p className="text-sm text-slate-500">{t('company-not-found')}</p>
         <Link
           to="/companies"
           className="mt-3 text-sm font-medium text-primary-600 hover:text-primary-700"
@@ -83,11 +91,15 @@ const CompanyDetailPage = () => {
     <div className="space-y-5">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-        <Link to="/companies" className="hover:text-slate-700 transition-colors">
+        <Link to="/companies" className="transition-colors hover:text-slate-700">
           {t('company-list')}
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
-        <span className="font-medium text-slate-900">{company.name}</span>
+        {hasBase ? (
+          <span className="font-medium text-slate-900">{base.name}</span>
+        ) : (
+          <Skeleton className="h-4 w-32" />
+        )}
       </nav>
 
       {/* Header */}
@@ -95,10 +107,46 @@ const CompanyDetailPage = () => {
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-50">
           <Building2 className="h-5 w-5 text-primary-600" />
         </div>
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">{company.name}</h1>
-          <p className="font-mono text-xs text-slate-500">{company.cin ?? '-'}</p>
+        <div className="space-y-1">
+          {hasBase ? (
+            <h1 className="text-lg font-semibold text-slate-900">{base.name}</h1>
+          ) : (
+            <Skeleton className="h-6 w-48" />
+          )}
+          {hasBase ? (
+            <p className="font-mono text-xs text-slate-500">
+              {base.cin ?? '-'}
+              {base.sync_id ? (
+                <>
+                  <span className="mx-1.5">&middot;</span>
+                  Sync ID: {base.sync_id}
+                </>
+              ) : null}
+            </p>
+          ) : (
+            <Skeleton className="h-3.5 w-36" />
+          )}
         </div>
+      </div>
+
+      {/* Detail Badges */}
+      <div className="flex flex-wrap items-center gap-2">
+        {hasDetail ? (
+          <>
+            <DetailBadge
+              label={t('company-corporation')}
+              value={detail.corporation ? t('corporation-yes') : t('corporation-no')}
+            />
+            <DetailBadge label={t('company-grade')} value={detail.grade} />
+            <DetailBadge label={t('company-bill-type')} value={detail.bill_type} />
+          </>
+        ) : (
+          <>
+            <Skeleton className="h-6 w-20 rounded-full" />
+            <Skeleton className="h-6 w-44 rounded-full" />
+            <Skeleton className="h-6 w-28 rounded-full" />
+          </>
+        )}
       </div>
 
       {/* Summary Cards */}
@@ -106,63 +154,59 @@ const CompanyDetailPage = () => {
         <SummaryCard
           icon={<Users className="h-4 w-4 text-blue-500" />}
           label={t('company-users')}
-          value={company.users_count.toLocaleString()}
+          value={hasBase ? base.users_count.toLocaleString() : null}
         />
         <SummaryCard
           icon={<Layers className="h-4 w-4 text-violet-500" />}
           label={t('company-departments')}
-          value={company.departments_count.toLocaleString()}
+          value={hasBase ? base.departments_count.toLocaleString() : null}
         />
         <SummaryCard
           icon={<ShieldCheck className="h-4 w-4 text-amber-500" />}
           label={t('company-managers')}
-          value={company.managers_count.toLocaleString()}
+          value={hasBase ? base.managers_count.toLocaleString() : null}
         />
         <SummaryCard
           icon={<Monitor className="h-4 w-4 text-emerald-500" />}
           label={t('company-agents')}
-          value={company.agents_count.toLocaleString()}
+          value={hasBase ? base.agents_count.toLocaleString() : null}
         />
       </div>
 
-      {/* Info Row */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-          <div>
-            <dt className="text-slate-500">{t('company-sync-id')}</dt>
-            <dd className="mt-0.5 font-medium text-slate-900">{company.sync_id ?? '-'}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">{t('company-last-login')}</dt>
-            <dd className="mt-0.5 font-medium text-slate-900">
-              {company.last_login_at
-                ? format(new Date(company.last_login_at), 'yyyy-MM-dd HH:mm')
-                : '-'}
-            </dd>
-          </div>
-        </dl>
-      </div>
-
       {/* Tabs */}
-      <Tabs defaultValue="users">
+      <Tabs value={tab ?? 'users'} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="users">
-            {t('company-users')} ({company.users_count})
+            {t('company-users')} {hasBase ? `(${base.users_count})` : ''}
           </TabsTrigger>
           <TabsTrigger value="agents">
-            {t('company-agents')} ({company.agents_count})
+            {t('company-agents')} {hasBase ? `(${base.agents_count})` : ''}
           </TabsTrigger>
+          <TabsTrigger value="statistics">{t('statistics-tab')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="users" forceMount className="data-[state=inactive]:hidden">
-          <CompanyUsersTab companyId={company.id} />
+          <CompanyUsersTab companyId={numericId} />
         </TabsContent>
 
         <TabsContent value="agents" forceMount className="data-[state=inactive]:hidden">
-          <CompanyAgentsTab companyId={company.id} />
+          <CompanyAgentsTab companyId={numericId} />
+        </TabsContent>
+
+        <TabsContent value="statistics" forceMount className="data-[state=inactive]:hidden">
+          <CompanyStatsTab companyId={numericId} />
         </TabsContent>
       </Tabs>
     </div>
+  )
+}
+
+function DetailBadge({ label, value }: { label: string; value: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+      <span className="text-slate-400">{label}</span>
+      {value}
+    </span>
   )
 }
 
@@ -173,7 +217,7 @@ function SummaryCard({
 }: {
   icon: React.ReactNode
   label: string
-  value: string
+  value: string | null
 }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -182,7 +226,11 @@ function SummaryCard({
       </div>
       <div>
         <p className="text-xs text-slate-500">{label}</p>
-        <p className="text-lg font-semibold text-slate-900">{value}</p>
+        {value !== null ? (
+          <p className="text-lg font-semibold text-slate-900">{value}</p>
+        ) : (
+          <Skeleton className="mt-1 h-6 w-12" />
+        )}
       </div>
     </div>
   )

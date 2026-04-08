@@ -1,5 +1,5 @@
 import apiClient from '@/lib/apiClient'
-import type { Company } from '@/types/company'
+import type { Company, CompanyDetail } from '@/types/company'
 import type { LaravelPaginatedResponse } from '@/types/common'
 
 interface SearchResult {
@@ -13,7 +13,7 @@ export async function searchCompanies(
   signal?: AbortSignal,
 ): Promise<SearchResult> {
   const { data } = await apiClient.get<LaravelPaginatedResponse<Company>>(
-    '/api/root/search/companies',
+    '/api/service/companies',
     { params, signal },
   )
   return {
@@ -21,4 +21,12 @@ export async function searchCompanies(
     total: data.total,
     lastPage: data.last_page,
   }
+}
+
+export async function getCompany(companyId: number, signal?: AbortSignal): Promise<CompanyDetail> {
+  const { data } = await apiClient.get<{ data: CompanyDetail }>(
+    `/api/service/companies/${companyId}`,
+    { signal },
+  )
+  return data.data
 }
