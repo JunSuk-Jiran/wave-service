@@ -10,6 +10,7 @@ import { getCompany } from '@/services/companyService'
 import CompanyUsersTab from './CompanyUsersTab'
 import CompanyAgentsTab from './CompanyAgentsTab'
 import CompanyStatsTab from './CompanyStatsTab'
+import CompanyPoliciesTab from './CompanyPoliciesTab'
 import type { Company } from '@/types/company'
 
 const CompanyDetailPage = () => {
@@ -183,6 +184,7 @@ const CompanyDetailPage = () => {
             {t('company-agents')} {hasBase ? `(${base.agents_count})` : ''}
           </TabsTrigger>
           <TabsTrigger value="statistics">{t('statistics-tab')}</TabsTrigger>
+          <TabsTrigger value="policies">{t('policy-tab')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="users" forceMount className="data-[state=inactive]:hidden">
@@ -195,6 +197,10 @@ const CompanyDetailPage = () => {
 
         <TabsContent value="statistics" forceMount className="data-[state=inactive]:hidden">
           <CompanyStatsTab companyId={numericId} />
+        </TabsContent>
+
+        <TabsContent value="policies" forceMount className="data-[state=inactive]:hidden">
+          <CompanyPoliciesTab companyId={numericId} />
         </TabsContent>
       </Tabs>
     </div>

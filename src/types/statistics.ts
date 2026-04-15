@@ -41,6 +41,10 @@ export interface PeriodStatistic {
   message_file_size: number
   note_file_size: number
   channel_chat_file_size: number
+  uploaded_size: number
+  uploaded_count: number
+  downloaded_size: number
+  downloaded_count: number
 }
 
 export interface RankingItem {
@@ -64,4 +68,4 @@ export interface AgentDistribution {
   os_info: OsInfo[]
 }
 
-export type PeriodType = 'daily' | 'weekly' | 'monthly'
+export type PeriodType = 'daily' | 'weekly' | 'monthly' | 'yearly'

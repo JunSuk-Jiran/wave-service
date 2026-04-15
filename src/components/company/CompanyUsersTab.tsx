@@ -96,10 +96,10 @@ const CompanyUsersTab = ({ companyId }: Props) => {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] table-fixed">
               <colgroup>
-                <col className="w-[30%]" />
+                <col className="w-[25%]" />
                 <col className="w-[25%]" />
                 <col className="w-[30%]" />
-                <col className="w-[15%]" />
+                <col className="w-[20%]" />
               </colgroup>
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/60">

@@ -2,9 +2,25 @@ import apiClient from '@/lib/apiClient'
 import type {
   TotalStatistic,
   PeriodStatistic,
+  PeriodType,
   RankingsResponse,
   AgentDistribution,
 } from '@/types/statistics'
+
+interface PeriodStatisticsParams {
+  type: PeriodType
+  start_date: string
+  end_date: string
+  max_row: number
+}
+
+interface RankingsParams {
+  max_row?: number
+}
+
+interface AgentDistributionParams {
+  after_date?: string
+}
 
 export async function getTotalStatistics(signal?: AbortSignal): Promise<TotalStatistic[]> {
   const { data } = await apiClient.get<{ data: TotalStatistic[] }>(
@@ -15,7 +31,7 @@ export async function getTotalStatistics(signal?: AbortSignal): Promise<TotalSta
 }
 
 export async function getPeriodStatistics(
-  params: Record<string, unknown>,
+  params: PeriodStatisticsParams,
   signal?: AbortSignal,
 ): Promise<PeriodStatistic[]> {
   const { data } = await apiClient.get<{ data: PeriodStatistic[] }>('/api/service/statistics', {
@@ -26,7 +42,7 @@ export async function getPeriodStatistics(
 }
 
 export async function getRankings(
-  params?: Record<string, unknown>,
+  params?: RankingsParams,
   signal?: AbortSignal,
 ): Promise<RankingsResponse> {
   const { data } = await apiClient.get<{ data: RankingsResponse }>(
@@ -37,11 +53,23 @@ export async function getRankings(
 }
 
 export async function getAgentDistributions(
-  params?: Record<string, unknown>,
+  params?: AgentDistributionParams,
   signal?: AbortSignal,
 ): Promise<AgentDistribution[]> {
   const { data } = await apiClient.get<{ data: AgentDistribution[] }>(
     '/api/service/statistics/totals/agents',
+    { params, signal },
+  )
+  return data.data
+}
+
+export async function getCompanyPeriodStatistics(
+  companyId: number,
+  params: PeriodStatisticsParams,
+  signal?: AbortSignal,
+): Promise<PeriodStatistic[]> {
+  const { data } = await apiClient.get<{ data: PeriodStatistic[] }>(
+    `/api/service/statistics/companies/${companyId}/statistics`,
     { params, signal },
   )
   return data.data
@@ -60,7 +88,7 @@ export async function getCompanyTotalStatistics(
 
 export async function getCompanyAgentDistributions(
   companyId: number,
-  params?: Record<string, unknown>,
+  params?: AgentDistributionParams,
   signal?: AbortSignal,
 ): Promise<AgentDistribution[]> {
   const { data } = await apiClient.get<{ data: AgentDistribution[] }>(

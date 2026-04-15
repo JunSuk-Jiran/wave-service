@@ -1,10 +1,12 @@
-import { useEffect, useReducer } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 
 interface FetchState<T> {
   data: T | null
   loading: boolean
   error: boolean
 }
+
+type FetchResult<T> = FetchState<T> & { refetch: () => void }
 
 type FetchAction<T> =
   | { type: 'FETCH_INIT' }
@@ -22,18 +24,24 @@ function fetchReducer<T>(state: FetchState<T>, action: FetchAction<T>): FetchSta
   }
 }
 
+type Primitive = string | number | boolean | null | undefined
+
 /**
  * Shared data fetching hook for statistics section components.
- * IMPORTANT: `deps` array values MUST be primitives or stable references.
- * Passing inline objects/arrays will cause infinite re-render loops.
+ * `deps` accepts only primitives to prevent infinite re-render loops.
  * Good: [dateRange.start, dateRange.end], [afterMonths], []
  * Bad: [{ start, end }], [params]
- * If a third domain needs this pattern, promote to src/hooks/useFetch.ts.
  */
 export function useStatisticsFetch<T>(
   fetcher: (signal: AbortSignal) => Promise<T>,
-  deps: unknown[] = [],
-): FetchState<T> {
+  deps: readonly Primitive[] = [],
+): FetchResult<T> {
+  const [retryCount, setRetryCount] = useState(0)
+  const fetcherRef = useRef(fetcher)
+  useEffect(() => {
+    fetcherRef.current = fetcher
+  })
+
   const [state, dispatch] = useReducer(fetchReducer<T>, {
     data: null,
     loading: true,
@@ -44,7 +52,8 @@ export function useStatisticsFetch<T>(
     const controller = new AbortController()
     dispatch({ type: 'FETCH_INIT' })
 
-    fetcher(controller.signal)
+    fetcherRef
+      .current(controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) {
           dispatch({ type: 'FETCH_SUCCESS', payload: result })
@@ -58,7 +67,9 @@ export function useStatisticsFetch<T>(
       })
 
     return () => controller.abort()
-  }, deps) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [...deps, retryCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return state
+  const refetch = useCallback(() => setRetryCount((c) => c + 1), [])
+
+  return { ...state, refetch }
 }

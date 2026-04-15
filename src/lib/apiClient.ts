@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { DEFAULT_SERVER_KEY, SERVER_STORAGE_KEY, serversByKey } from '@/constants/servers'
+import { TOKEN_KEY } from '@/services/authService'
 
 /** localStorage에서 현재 선택된 서버 URL을 읽는다 (React 외부에서 사용) */
 const getSelectedServerUrl = (): string => {
@@ -20,7 +21,7 @@ apiClient.interceptors.request.use(
   (config) => {
     config.baseURL = getSelectedServerUrl()
 
-    const token = localStorage.getItem('access-token')
+    const token = localStorage.getItem(TOKEN_KEY)
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
@@ -34,7 +35,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('access-token')
+      localStorage.removeItem(TOKEN_KEY)
       window.location.href = '/login'
     }
     return Promise.reject(error)

@@ -1,12 +1,14 @@
+import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { format } from 'date-fns'
-import { Users, Building2, Monitor, ShieldCheck } from 'lucide-react'
+import { Users, Building2, Monitor, ShieldCheck, Server } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
+import ServerInfoModal from '@/components/shared/ServerInfoModal'
 import SortableHeader from './SortableHeader'
 import type { Company } from '@/types/company'
+import type { Server as ServerType } from '@/types/server'
 import type { SortState } from '@/types/common'
 
 interface Props {
@@ -22,6 +24,10 @@ const COLUMN_COUNT = 7
 const CompanyTable = ({ companies, loading, sort, onSort }: Props) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const [serverModal, setServerModal] = useState<{
+    open: boolean
+    servers: ServerType[]
+  }>({ open: false, servers: [] })
 
   if (loading) {
     return (
@@ -103,8 +109,8 @@ const CompanyTable = ({ companies, loading, sort, onSort }: Props) => {
                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
                   {t('company-agents')}
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  {t('company-last-login')}
+                <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {t('server-info-button')}
                 </th>
               </tr>
             </thead>
@@ -161,10 +167,18 @@ const CompanyTable = ({ companies, loading, sort, onSort }: Props) => {
                       {company.agents_count.toLocaleString()}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-slate-500">
-                    {company.last_login_at
-                      ? format(new Date(company.last_login_at), 'yyyy-MM-dd HH:mm')
-                      : '-'}
+                  <td className="px-4 py-3 text-center">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setServerModal({ open: true, servers: company.servers ?? [] })
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 transition-colors hover:bg-slate-50"
+                    >
+                      <Server className="h-3 w-3" />
+                      {(company.servers ?? []).length}
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -172,6 +186,12 @@ const CompanyTable = ({ companies, loading, sort, onSort }: Props) => {
           </table>
         </div>
       </div>
+
+      <ServerInfoModal
+        servers={serverModal.servers}
+        open={serverModal.open}
+        onOpenChange={(open) => setServerModal((prev) => ({ ...prev, open }))}
+      />
     </TooltipProvider>
   )
 }

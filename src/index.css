@@ -16,6 +16,19 @@
   --color-primary-900: #1e3a8a;
 }
 
+/*
+ * shadcn/ui CSS 변수 → Tailwind primary 매핑
+ * shadcn CLI가 생성하는 컴포넌트는 bg-primary / text-primary-foreground를 사용하는데,
+ * 기본값이 검정(oklch)이므로 프로젝트 primary 색상으로 덮어씁니다.
+ */
+:root {
+  --primary: var(--color-primary-600);
+  --primary-foreground: #ffffff;
+  --ring: var(--color-primary-500);
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+}
+
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -25,6 +38,20 @@ body {
 code,
 .font-mono {
   font-family: var(--font-mono);
+}
+
+/* Recharts: remove browser focus outline on all chart elements */
+.recharts-wrapper,
+.recharts-wrapper svg,
+.recharts-wrapper svg *,
+.recharts-surface,
+.recharts-surface * {
+  outline: none !important;
+}
+
+/* DateRangePicker: outside day 범위 선택 배경 제거 */
+.date-range-calendar td:has(> .day-outside) {
+  background: transparent !important;
 }
 
 /* Smooth transitions */

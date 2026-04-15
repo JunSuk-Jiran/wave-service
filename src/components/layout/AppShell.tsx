@@ -9,14 +9,15 @@ const AppShell = () => {
   const [sidebarOpen] = useAtom(sidebarOpenAtom)
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="h-screen overflow-hidden bg-slate-50">
       <Sidebar />
       <HeaderBar />
       <main
         className={cn(
-          'min-h-screen pt-14 transition-all duration-300 ease-in-out',
+          'h-screen overflow-y-auto pt-14 transition-all duration-300 ease-in-out',
           sidebarOpen ? 'ml-60' : 'ml-16',
         )}
+        style={{ scrollbarGutter: 'stable' }}
       >
         <div className="p-6">
           <Outlet />

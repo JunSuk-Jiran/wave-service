@@ -1,10 +1,12 @@
 import { useAtom } from 'jotai'
 import { useTranslation } from 'react-i18next'
+import { LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { sidebarOpenAtom } from '@/atoms/sidebar'
 import { selectedServerAtom } from '@/atoms/server'
 import { SERVERS, serversByKey } from '@/constants/servers'
-import type { ServerConfig } from '@/constants/servers'
+import { logout } from '@/services/authService'
+import { Button } from '@/components/ui/button'
 import {
   Select,
   SelectContent,
@@ -12,14 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-
-/** 서버 셀렉터 트리거에 표시되는 컬러 도트 + 라벨 */
-const ServerLabel = ({ server }: { server: ServerConfig }) => (
-  <span className="flex items-center gap-2">
-    <span className={cn('h-2 w-2 shrink-0 rounded-full', server.color)} />
-    <span>{server.label}</span>
-  </span>
-)
+import ServerLabel from '@/components/shared/ServerLabel'
 
 const HeaderBar = () => {
   const { t } = useTranslation()
@@ -31,7 +26,6 @@ const HeaderBar = () => {
     if (!server || server.key === selectedServer.key) return
 
     setSelectedServer(server)
-    // 서버 전환 시 페이지 리로드 — 서버별 독립 DB이므로 데이터 정합성 보장
     window.location.reload()
   }
 
@@ -45,7 +39,7 @@ const HeaderBar = () => {
       {/* 왼쪽: 페이지 타이틀 영역 (추후 확장) */}
       <div />
 
-      {/* 오른쪽: 서버 셀렉터 */}
+      {/* 오른쪽: 서버 셀렉터 + 로그아웃 */}
       <div className="flex items-center gap-3">
         <span className="text-xs text-slate-400">{t('server', '서버')}</span>
         <Select value={selectedServer.key} onValueChange={handleServerChange}>
@@ -62,6 +56,13 @@ const HeaderBar = () => {
             ))}
           </SelectContent>
         </Select>
+
+        <div className="h-4 w-px bg-slate-200" />
+
+        <Button variant="ghost" size="sm" onClick={logout} className="gap-1.5 text-slate-500">
+          <LogOut className="h-3.5 w-3.5" />
+          <span className="text-xs">{t('login-logout')}</span>
+        </Button>
       </div>
     </header>
   )
