@@ -216,7 +216,7 @@ const OsSection = () => {
                     {t('statistics-os-unit')}
                   </span>
                 </div>
-                <div className="space-y-1.5">
+                <div className="max-h-72 space-y-1.5 overflow-y-auto pr-2">
                   {selectedDistribution.os_info.map((info) => {
                     const pct =
                       selectedDistribution.total_count > 0

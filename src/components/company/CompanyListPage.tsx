@@ -32,7 +32,7 @@ const CompanyListPage = () => {
     setSearch,
     setPerPage,
     toggleSort,
-  } = useServerList<Company>({ fetchFn })
+  } = useServerList<Company>({ fetchFn, defaultSort: { column: 'name', direction: 'asc' } })
 
   useEffect(() => {
     if (data.length > 0) {

@@ -1,7 +1,7 @@
 import { useAtom } from 'jotai'
 import { Link, useMatchRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, Building2, ShieldCheck, PanelLeftClose, PanelLeft } from 'lucide-react'
+import { BarChart3, Building2, PanelLeftClose, PanelLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { sidebarOpenAtom } from '@/atoms/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
@@ -9,7 +9,6 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/comp
 const NAV_ITEMS = [
   { to: '/statistics', icon: BarChart3, labelKey: 'statistics-dashboard' },
   { to: '/companies', icon: Building2, labelKey: 'company-list' },
-  { to: '/policies', icon: ShieldCheck, labelKey: 'policy-list' },
 ] as const
 
 const Sidebar = () => {
@@ -51,7 +50,7 @@ const Sidebar = () => {
         {/* Navigation */}
         <nav className="flex-1 space-y-1 py-3 px-2">
           {NAV_ITEMS.map((item) => {
-            const isActive = matchRoute({ to: item.to, fuzzy: true })
+            const isActive = !!matchRoute({ to: item.to, fuzzy: true })
             const link = (
               <Link
                 key={item.to}

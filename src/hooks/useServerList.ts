@@ -13,6 +13,7 @@ interface UseServerListOptions<T> {
   fetchFn: (params: Record<string, unknown>, signal?: AbortSignal) => Promise<FetchResult<T>>
   defaultPerPage?: number
   defaultSearchField?: string
+  defaultSort?: SortState | null
   filters?: Record<string, string>
 }
 
@@ -22,6 +23,7 @@ const useServerList = <T>({
   fetchFn,
   defaultPerPage = 10,
   defaultSearchField = '',
+  defaultSort: initialSort = null,
   filters = EMPTY_FILTERS,
 }: UseServerListOptions<T>) => {
   const [data, setData] = useState<T[]>([])
@@ -32,7 +34,7 @@ const useServerList = <T>({
   const [perPage, setPerPageState] = useState(defaultPerPage)
   const [search, setSearchInput] = useState('')
   const [searchField, setSearchField] = useState(defaultSearchField)
-  const [sort, setSort] = useState<SortState | null>(null)
+  const [sort, setSort] = useState<SortState | null>(initialSort)
   const [fetchTrigger, setFetchTrigger] = useState(0)
 
   const debouncedSearch = useDebounce(search, 300)

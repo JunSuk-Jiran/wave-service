@@ -56,7 +56,7 @@ src/
 │       ├── hooks/
 │       ├── types/
 │       └── constants/
-├── components/ui/  # shadcn/ui (CLI로만 관리, 직접 수정 금지)
+├── components/ui/  # shadcn/ui (수정 가능 — 아래 공용 컴포넌트 수정 규칙 참고)
 ├── hooks/          # 공유 훅
 ├── lib/            # apiClient, 설정
 ├── routes/         # TanStack Router 파일 기반 라우트
@@ -75,6 +75,12 @@ src/
 - 모달: `modal-guide.md`
 - 주석: `comment-guide.md`
 - 에러 처리: `error-handling-guide.md`
+
+## shadcn/ui · 공용 컴포넌트 수정 규칙
+
+- `src/components/ui/` 및 공용 컴포넌트는 필요 시 직접 수정 가능
+- 수정 시 해당 컴포넌트를 사용하는 **모든 곳**을 확인하고, 영향 범위를 파악할 것
+- 수정 후 연관된 기능이 정상 동작하는지 빌드 및 테스트까지 완료할 것
 
 ## 의존성 규칙
 

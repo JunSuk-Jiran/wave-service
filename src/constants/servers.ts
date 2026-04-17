@@ -36,6 +36,12 @@ export const SERVERS: ServerConfig[] = [
     url: 'https://api.messenger.s1next.com',
     color: 'bg-blue-500',
   },
+  {
+    key: 'jiran',
+    label: '지란지교서버',
+    url: 'https://jiran-api.officewave.co.kr/api',
+    color: 'bg-rose-500',
+  },
 ]
 
 /** key → ServerConfig O(1) 룩업용 Map */

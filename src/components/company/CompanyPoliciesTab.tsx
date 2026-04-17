@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Shield } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -13,7 +12,6 @@ interface Props {
 
 const CompanyPoliciesTab = ({ companyId }: Props) => {
   const { t } = useTranslation()
-  const navigate = useNavigate()
 
   const [policies, setPolicies] = useState<PolicySummary[]>([])
   const [loading, setLoading] = useState(true)
@@ -85,17 +83,7 @@ const CompanyPoliciesTab = ({ companyId }: Props) => {
   return (
     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {policies.map((policy) => (
-        <PolicyCard
-          key={policy.id}
-          policy={policy}
-          onClick={() =>
-            navigate({
-              to: '/policies/$policyId',
-              params: { policyId: policy.id },
-              search: { companyId },
-            })
-          }
-        />
+        <PolicyCard key={policy.id} policy={policy} />
       ))}
     </div>
   )

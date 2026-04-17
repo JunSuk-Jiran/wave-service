@@ -7,10 +7,12 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { companiesAtom, selectedCompanyAtom } from '@/atoms/company'
 import { getCompany } from '@/services/companyService'
+import { useGrades } from '@/components/grade/hooks/useGrades'
 import CompanyUsersTab from './CompanyUsersTab'
 import CompanyAgentsTab from './CompanyAgentsTab'
 import CompanyStatsTab from './CompanyStatsTab'
 import CompanyPoliciesTab from './CompanyPoliciesTab'
+import GradePopover from '@/components/grade/GradePopover'
 import type { Company } from '@/types/company'
 
 const CompanyDetailPage = () => {
@@ -34,6 +36,7 @@ const CompanyDetailPage = () => {
 
   const companies = useAtomValue(companiesAtom)
   const [selectedCompany, setSelectedCompany] = useAtom(selectedCompanyAtom)
+  const { gradeMap } = useGrades()
 
   /* 리스트 캐시에서 기본 정보 찾기 */
   const cachedCompany = useMemo(
@@ -65,6 +68,22 @@ const CompanyDetailPage = () => {
       controller.abort()
     }
   }, [numericId, setSelectedCompany])
+
+  /* 방문한 탭 추적 — 한번 마운트된 탭은 숨김 처리로 유지 */
+  const activeTab = tab ?? 'users'
+  const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => new Set([activeTab]))
+
+  useEffect(() => {
+    setVisitedTabs((prev) => {
+      if (prev.has(activeTab)) return prev
+      return new Set([...prev, activeTab])
+    })
+  }, [activeTab])
+
+  /* 회사 변경 시 방문 탭 리셋 */
+  useEffect(() => {
+    setVisitedTabs(new Set([activeTab]))
+  }, [numericId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* 이전 선택과 다른 회사면 캐시 무시 */
   const detail = selectedCompany?.id === numericId ? selectedCompany : null
@@ -138,7 +157,11 @@ const CompanyDetailPage = () => {
               label={t('company-corporation')}
               value={detail.corporation ? t('corporation-yes') : t('corporation-no')}
             />
-            <DetailBadge label={t('company-grade')} value={detail.grade} />
+            <GradePopover
+              grade={gradeMap.get(detail.grade)}
+              gradeName={detail.grade}
+              label={t('company-grade')}
+            />
             <DetailBadge label={t('company-bill-type')} value={detail.bill_type} />
           </>
         ) : (
@@ -174,8 +197,10 @@ const CompanyDetailPage = () => {
         />
       </div>
 
-      {/* Tabs */}
-      <Tabs value={tab ?? 'users'} onValueChange={setTab}>
+      {/* Tabs — 방문한 탭은 forceMount + data-[state=inactive]:hidden 으로 상태 유지 */}
+      {/* 단, 차트(Recharts ResponsiveContainer)가 있는 통계 탭은 display:none 시
+          사이즈 측정 불가하므로 visibility:hidden + h-0 overflow-hidden 사용 */}
+      <Tabs value={activeTab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="users">
             {t('company-users')} {hasBase ? `(${base.users_count})` : ''}
@@ -187,21 +212,33 @@ const CompanyDetailPage = () => {
           <TabsTrigger value="policies">{t('policy-tab')}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="users" forceMount className="data-[state=inactive]:hidden">
-          <CompanyUsersTab companyId={numericId} />
-        </TabsContent>
+        {visitedTabs.has('users') && (
+          <TabsContent value="users" forceMount className="data-[state=inactive]:hidden">
+            <CompanyUsersTab companyId={numericId} />
+          </TabsContent>
+        )}
 
-        <TabsContent value="agents" forceMount className="data-[state=inactive]:hidden">
-          <CompanyAgentsTab companyId={numericId} />
-        </TabsContent>
+        {visitedTabs.has('agents') && (
+          <TabsContent value="agents" forceMount className="data-[state=inactive]:hidden">
+            <CompanyAgentsTab companyId={numericId} />
+          </TabsContent>
+        )}
 
-        <TabsContent value="statistics" forceMount className="data-[state=inactive]:hidden">
-          <CompanyStatsTab companyId={numericId} />
-        </TabsContent>
+        {visitedTabs.has('statistics') && (
+          <TabsContent
+            value="statistics"
+            forceMount
+            className="data-[state=inactive]:invisible data-[state=inactive]:h-0 data-[state=inactive]:overflow-hidden"
+          >
+            <CompanyStatsTab companyId={numericId} />
+          </TabsContent>
+        )}
 
-        <TabsContent value="policies" forceMount className="data-[state=inactive]:hidden">
-          <CompanyPoliciesTab companyId={numericId} />
-        </TabsContent>
+        {visitedTabs.has('policies') && (
+          <TabsContent value="policies" forceMount className="data-[state=inactive]:hidden">
+            <CompanyPoliciesTab companyId={numericId} />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   )

@@ -77,7 +77,10 @@ const CompanyAgentsTab = ({ companyId }: Props) => {
     setPerPage,
     toggleSort,
     reload,
-  } = useServerList<Agent>({ fetchFn })
+  } = useServerList<Agent>({
+    fetchFn,
+    defaultSort: { column: 'authentication_at', direction: 'desc' },
+  })
 
   const {
     selectedIds,

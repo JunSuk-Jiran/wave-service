@@ -40,7 +40,11 @@ const CompanyUsersTab = ({ companyId }: Props) => {
     setSearchField,
     setPerPage,
     toggleSort,
-  } = useServerList<User>({ fetchFn, defaultSearchField: 'account' })
+  } = useServerList<User>({
+    fetchFn,
+    defaultSearchField: 'account',
+    defaultSort: { column: 'name', direction: 'asc' },
+  })
 
   if (loading && data.length === 0) {
     return (
